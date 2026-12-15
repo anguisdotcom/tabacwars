@@ -90,7 +90,7 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--ok)}
   <div class="row"><label for="iWFrom">Fin de semana, desde</label><input type="time" id="iWFrom"></div>
   <div class="row"><label for="iWTo">hasta (puede ser de madrugada)</label><input type="time" id="iWTo"></div>
   <div class="row"><label>Noches de fin de semana</label><span class="flex" id="wd"></span></div>
-  <div class="row"><label for="iSnd">Sonido al llegar el aviso</label><input type="checkbox" id="iSnd"></div>
+  <div class="row"><label for="iSnd">Sonido en la app al llegar el aviso (se apaga solo si usas los avisos del móvil)</label><input type="checkbox" id="iSnd"></div>
   <div class="row"><label for="iNt">Avisos con el móvil bloqueado (app ntfy)</label><input type="checkbox" id="iNt"></div>
   <div id="ntBox" class="hide"><p class="muted">En la app <b>ntfy</b> toca <b>+</b> y suscríbete a este tema (déjalo en el servidor ntfy.sh):</p>
   <div class="flex"><code id="ntTopic" style="flex:1;align-self:center;font-size:16px;font-weight:600"></code><button id="bCopy" style="flex:none">Copiar</button></div>
@@ -121,7 +121,7 @@ const snd=new Audio(wav());snd.preload='auto';let unlocked=false,want=false;
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 function unlock(){if(unlocked)return;snd.muted=true;const p=snd.play();if(p)p.then(()=>{if(!want){snd.pause();snd.currentTime=0}snd.muted=false;unlocked=true}).catch(()=>{snd.muted=false})}
 document.addEventListener('pointerdown',unlock,{capture:true});document.addEventListener('touchend',unlock,{capture:true});
-function beep(){if(!S.sound)return;want=true;setTimeout(()=>want=false,1500);try{snd.muted=false;snd.currentTime=0;const p=snd.play();if(p)p.catch(()=>{})}catch(e){}}
+function beep(force){if(!force&&(!S.sound||S.nt))return;want=true;setTimeout(()=>want=false,1500);try{snd.muted=false;snd.currentTime=0;const p=snd.play();if(p)p.catch(()=>{})}catch(e){}}
 const NT='https://ntfy.sh/';
 function ntPost(body,h){return fetch(NT+S.topic,{method:'POST',body,headers:{'X-Title':'Tabacwars','X-Tags':'hourglass_done','X-Priority':'5','X-Click':location.href.split('#')[0],...h}})}
 function sched(force){
@@ -180,7 +180,7 @@ $('bSmoke').onclick=()=>{beepUnlock();act('smoke')};
 $('bSkip').onclick=()=>{beepUnlock();act('skip')};
 $('bUndo').onclick=()=>{const x=S.log.pop();if(x){if(x.pi){S.interval=x.pi;S.open=!!x.po;S.anchor=x.pa;S.openedAt=x.pt}save();render();sched(true)}};
 $('bSet').onclick=()=>{fill();$('set').classList.toggle('hide');if(!$('set').classList.contains('hide'))$('set').scrollIntoView({behavior:'smooth'})};
-$('bTest').onclick=()=>{const s=S.sound;S.sound=true;beep();S.sound=s};
+$('bTest').onclick=()=>beep(true);
 $('bSave').onclick=()=>{const i=+$('iInt').value,st=+$('iStep').value;if(i>=5)S.interval=Math.round(i);if(st>=0)S.step=Math.round(st);S.from=$('iFrom').value||S.from;S.to=$('iTo').value||S.to;S.sound=$('iSnd').checked;S.nt=$('iNt').checked;if(S.nt&&!S.topic)S.topic=newTopic();S.wfrom=$('iWFrom').value||S.wfrom;S.wto=$('iWTo').value||S.wto;S.wdays=[...document.querySelectorAll('#wd input:checked')].map(x=>+x.dataset.d);save();$('set').classList.add('hide');render();sched(true)};
 function ntUI(){const on=$('iNt').checked;if(on&&!S.topic){S.topic=newTopic();save()}$('ntBox').classList.toggle('hide',!on);$('ntTopic').textContent=S.topic}
 $('iNt').onchange=ntUI;

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tabacwars</title>
+<meta name="claude:search" content="Panel sencillo para reducir el consumo de tabaco poco a poco. Una cuenta atrás indica cuándo puedes fumar si quieres, y cada intervalo se alarga un minuto. Se registra con un toque cada cigarrillo fumado o saltado, con contador diario y gráfico de la semana. Parecido a un temporizador de hábitos o un contador para dejar de fumar.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tabacwars">
+<meta name="theme-color" content="#1d3b53">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ee,#10161b);--card:light-dark(#fff,#18212a);--ink:light-dark(#14212b,#eef2f5);--mut:light-dark(#5d6b75,#9aa8b2);--line:light-dark(#e4ded5,#26323c);--dom:light-dark(#1d3b53,#1d3b53);--ok:#2fbf84;--wait:#f0a43a;--no:#e0645a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--dom);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 18px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font:700 22px/1.05 Sora,sans-serif;margin:0}
+h2{font:600 17px/1.2 Sora,sans-serif;margin:0 0 10px}
+main{max-width:560px;margin:0 auto;padding:16px 16px calc(env(safe-area-inset-bottom) + 28px);display:grid;gap:14px}
+button{font:600 16px Inter,sans-serif;border:0;border-radius:14px;min-height:48px;padding:0 16px;cursor:pointer;color:inherit;background:var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--wait);outline-offset:2px}
+.icon{background:rgba(255,255,255,.14);color:#fff;min-height:44px}
+.hero{background:var(--dom);color:#fff;border-radius:22px;padding:22px 18px;text-align:center;transition:background .4s}
+.hero.ok{background:#14734f}.hero.off{background:#3a4652}
+.ring{width:min(66vw,250px);aspect-ratio:1;margin:0 auto 14px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .in{position:absolute;inset:0;display:grid;place-content:center;gap:2px}
+.big{font:700 clamp(40px,13vw,56px)/1 Sora,sans-serif;font-variant-numeric:tabular-nums}
+.st{font:600 18px/1.25 Sora,sans-serif;margin:0 0 4px}
+.sub{opacity:.85;margin:0}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acts button{min-height:64px;font-size:17px}
+.smoke{background:var(--no);color:#fff}.skip{background:var(--ok);color:#06281b}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stats b{display:block;font:700 30px/1.1 Sora,sans-serif}
+.stats span{color:var(--mut);font-size:13px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:120px}
+.col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px;font-size:13px;color:var(--mut)}
+.bar{width:70%;background:var(--no);border-radius:6px 6px 2px 2px;min-height:2px}
+.col.today .bar{background:var(--dom)}
+.col i{font-style:normal;color:var(--ink);font-weight:600}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+label{flex:1}
+input[type=number],input[type=time]{font:16px Inter,sans-serif;width:110px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
+input[type=checkbox]{width:26px;height:26px;accent-color:var(--ok)}
+.log{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto}
+.log li{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.muted{color:var(--mut);font-size:14px}
+.tiny{color:var(--mut);font-size:13px;text-align:center}
+.flex{display:flex;gap:10px;flex-wrap:wrap}
+.flex button{flex:1}
+.hide{display:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@keyframes pulse{50%{transform:scale(1.04)}}
+.hero.ok .ring{animation:pulse 1.6s ease-in-out 3}
+</style>
+</head>
+<body>
+<header><h1>Tabacwars</h1><button class="icon" id="bSet" aria-label="Ajustes">Ajustes</button></header>
+<main>
+<section class="hero" id="hero">
+  <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="7"/><circle id="arc" cx="50" cy="50" r="44" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg>
+  <div class="in"><div class="big" id="cd">--:--</div><div class="sub" id="cdl">para el próximo</div></div></div>
+  <p class="st" id="st">Cargando…</p>
+  <p class="sub" id="sub"></p>
+</section>
+<div class="acts"><button class="smoke" id="bSmoke">He fumado</button><button class="skip" id="bSkip">Me lo salto</button></div>
+<section class="card"><div class="stats">
+  <div><b id="sToday">0</b><span>hoy</span></div>
+  <div><b id="sYest">0</b><span>ayer</span></div>
+  <div><b id="sInt">0</b><span>min de intervalo</span></div>
+</div></section>
+<section class="card"><h2>Última semana</h2><div class="week" id="week"></div><p class="tiny" id="avg"></p></section>
+<section class="card"><h2>Hoy</h2><ul class="log" id="log"></ul><div class="flex" style="margin-top:10px"><button id="bUndo">Deshacer último</button></div></section>
+<section class="card hide" id="set"><h2>Ajustes</h2>
+  <div class="row"><label for="iInt">Intervalo actual (min)</label><input type="number" id="iInt" min="5" max="600"></div>
+  <div class="row"><label for="iStep">Minutos que se suman en cada aviso</label><input type="number" id="iStep" min="0" max="15"></div>
+  <div class="row"><label for="iFrom">Entre semana, desde</label><input type="time" id="iFrom"></div>
+  <div class="row"><label for="iTo">hasta (puede ser de madrugada)</label><input type="time" id="iTo"></div>
+  <div class="row"><label for="iWFrom">Fin de semana, desde</label><input type="time" id="iWFrom"></div>
+  <div class="row"><label for="iWTo">hasta (puede ser de madrugada)</label><input type="time" id="iWTo"></div>
+  <div class="row"><label>Noches de fin de semana</label><span class="flex" id="wd"></span></div>
+  <div class="row"><label for="iSnd">Sonido al llegar el aviso</label><input type="checkbox" id="iSnd"></div>
+  <div class="row"><label for="iNt">Avisos con el móvil bloqueado (app ntfy)</label><input type="checkbox" id="iNt"></div>
+  <div id="ntBox" class="hide"><p class="muted">En la app <b>ntfy</b> toca <b>+</b> y suscríbete a este tema (déjalo en el servidor ntfy.sh):</p>
+  <div class="flex"><code id="ntTopic" style="flex:1;align-self:center;font-size:16px;font-weight:600"></code><button id="bCopy" style="flex:none">Copiar</button></div>
+  <div class="flex" style="margin-top:8px"><button id="bNtTest">Enviar aviso de prueba</button></div><p class="muted" id="ntMsg"></p></div>
+  <div class="flex" style="margin-top:10px"><button id="bTest">Probar sonido</button><button id="bSave" class="skip">Guardar</button></div>
+  <p class="muted">El aviso suena solo con la app abierta. Si la cierras, el temporizador sigue contando y al volver verás si ya puedes fumar.</p>
+</section>
+<p class="tiny" id="sync">Datos guardados en este dispositivo.</p>
+</main>
+<script>
+{
+const K='tabacwars.v1', $=id=>document.getElementById(id), MIN=60000;
+const def={interval:45,step:1,from:'08:00',to:'00:00',wfrom:'08:00',wto:'03:00',wdays:[5,6],v2:1,nt:false,topic:'',sentFor:0,sound:true,anchor:Date.now(),open:false,log:[],updated:0};
+let S=load(), db=null, ref=null;
+function load(){try{const s=JSON.parse(localStorage.getItem(K));if(s)return mig({...def,...s})}catch(e){}return {...def}}
+function mig(o){if(!o.v2){o.from='08:00';o.to='00:00';o.wfrom='08:00';o.wto='03:00';o.wdays=[5,6];o.v2=1}return o}
+function save(remote=true){S.updated=Date.now();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}if(remote&&ref)ref.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}
+const pad=n=>String(n).padStart(2,'0');
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const toMin=s=>{const[a,b]=s.split(':').map(Number);return a*60+b};
+function sess(t,off){const d=new Date(t);d.setDate(d.getDate()+off);const w=S.wdays.includes(d.getDay()),f=toMin(w?S.wfrom:S.from),e=toMin(w?S.wto:S.to);d.setHours(0,0,0,0);const a=new Date(d);a.setMinutes(f);const b=new Date(d);if(e<=f)b.setDate(b.getDate()+1);b.setMinutes(e);return [a.getTime(),b.getTime()]}
+function inHours(t){return [-1,0].some(o=>{const[a,b]=sess(t,o);return t>=a&&t<b})}
+function nextStart(t){for(const o of [0,1,2]){const a=sess(t,o)[0];if(a>t)return a}return t}
+function due(){let t=S.anchor+S.interval*MIN;if(!inHours(t))t=nextStart(t);return t}
+function wav(){const sr=22050,n=Math.floor(sr*6),b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);for(let i=0;i<n;i++){const t=i/sr,k=Math.floor(t/0.25),ph=t%0.25,on=ph<0.18&&(k%8)<6,env=on?Math.min(1,ph*200,(0.18-ph)*200):0,f=k%2?1320:988,x=Math.tanh(3*Math.sin(2*Math.PI*f*t));v.setInt16(44+i*2,x*env*0.98*32767,true)}return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+const snd=new Audio(wav());snd.preload='auto';let unlocked=false,want=false;
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+function unlock(){if(unlocked)return;snd.muted=true;const p=snd.play();if(p)p.then(()=>{if(!want){snd.pause();snd.currentTime=0}snd.muted=false;unlocked=true}).catch(()=>{snd.muted=false})}
+document.addEventListener('pointerdown',unlock,{capture:true});document.addEventListener('touchend',unlock,{capture:true});
+function beep(){if(!S.sound)return;want=true;setTimeout(()=>want=false,1500);try{snd.muted=false;snd.currentTime=0;const p=snd.play();if(p)p.catch(()=>{})}catch(e){}}
+const NT='https://ntfy.sh/';
+function ntPost(body,h){return fetch(NT+S.topic,{method:'POST',body,headers:{'X-Title':'Tabacwars','X-Tags':'hourglass_done','X-Priority':'5','X-Click':location.href.split('#')[0],...h}})}
+function sched(force){
+  if(!S.nt||!S.topic)return;const d=due(),now=Date.now();
+  if(S.open){return}
+  if(!force&&S.sentFor===d)return;
+  const msg='Puedes fumar si quieres. Si aguantas un poco más, mejor. Próximo intervalo: '+(S.interval+S.step)+' min.';
+  const h={'X-Sequence-ID':'aviso'};
+  if(d-now<15000){S.sentFor=d;save(false);return}
+  h['X-Delay']=String(Math.floor(d/1000));
+  ntPost(msg,h).then(r=>{if(r.ok){S.sentFor=d;save(false);setSync('Aviso programado en el móvil para las '+hm(d)+'.')}else setSync('No se pudo programar el aviso (error '+r.status+').')}).catch(()=>setSync('Sin conexión: el aviso del móvil se programará cuando vuelva la red.'));
+}
+function setSync(t){$('sync').textContent=t}
+function newTopic(){const a='abcdefghijkmnpqrstuvwxyz23456789';let t='tabacwars-';const r=crypto.getRandomValues(new Uint8Array(10));r.forEach(x=>t+=a[x%a.length]);return t}
+function tick(){
+  const now=Date.now();
+  if(!S.open&&now>=due()&&inHours(now)){S.open=true;S.openedAt=now;save();beep();if(navigator.vibrate)navigator.vibrate([200,100,200])}
+  if(S.open&&S.openedAt){const e=Math.floor((now-S.openedAt)/1000);if(e===30||e===60)beep()}
+  const h=$('hero'),arc=$('arc');
+  if(S.open){
+    h.className='hero ok';$('cd').textContent='Ya';$('cdl').textContent='desde las '+hm(S.openedAt||now);
+    $('st').textContent='Puedes fumar si quieres';$('sub').textContent='Si aguantas un poco más, mejor. Próximo intervalo: '+(S.interval+S.step)+' min';arc.style.strokeDashoffset=0;
+  }else if(!inHours(now)){
+    h.className='hero off';$('cd').textContent=hm(due());$('cdl').textContent='primer aviso';
+    $('st').textContent='Fuera de horario';$('sub').textContent='Sin avisos hasta las '+hm(nextStart(now));arc.style.strokeDashoffset=276.5;
+  }else{
+    const left=Math.max(0,due()-now),tot=S.interval*MIN,s=Math.ceil(left/1000);
+    h.className='hero';$('cd').textContent=(s>=3600?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60):Math.floor(s/60))+':'+pad(s%60);$('cdl').textContent='para el próximo';
+    $('st').textContent='Aguanta, vas bien';$('sub').textContent='Podrás fumar a las '+hm(due())+' · intervalo '+S.interval+' min';
+    arc.style.strokeDashoffset=(276.5*(1-Math.min(1,left/tot))).toFixed(1);
+  }
+  document.title=S.open?'¡Ya puedes! · Tabacwars':'Tabacwars';
+}
+function act(type){
+  const now=Date.now(),early=type==='smoke'&&!S.open;
+  S.log.push({t:now,k:type,e:early?1:0,pi:S.interval,po:S.open,pa:S.anchor,pt:S.openedAt||0});
+  const cut=now-60*86400000;S.log=S.log.filter(x=>x.t>cut);
+  if(S.open){S.interval+=S.step;S.open=false}
+  S.anchor=now;save();render();sched(true);
+}
+function render(){
+  const today=dayKey(Date.now()),y=new Date();y.setDate(y.getDate()-1);
+  const cnt=k=>S.log.filter(x=>x.k==='smoke'&&dayKey(x.t)===k).length;
+  $('sToday').textContent=cnt(today);$('sYest').textContent=cnt(dayKey(y));$('sInt').textContent=S.interval;
+  const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return {k:dayKey(d),l:'DLMXJVS'[d.getDay()],n:cnt(dayKey(d))}});
+  const mx=Math.max(1,...days.map(d=>d.n));
+  $('week').innerHTML=days.map(d=>`<div class="col${d.k===today?' today':''}"><i>${d.n}</i><div class="bar" style="height:${d.n/mx*80}%"></div>${d.l}</div>`).join('');
+  const past=days.slice(0,6).filter(d=>d.n),avg=past.length?(past.reduce((a,d)=>a+d.n,0)/past.length):0;
+  $('avg').textContent=past.length?'Media de los días anteriores: '+avg.toFixed(1)+' al día':'Registra unos días para ver tu media';
+  const L=S.log.filter(x=>dayKey(x.t)===today).reverse();
+  $('log').innerHTML=L.length?L.map(x=>`<li><span><span class="dot" style="background:${x.k==='smoke'?'var(--no)':'var(--ok)'}"></span>${x.k==='smoke'?(x.e?'Fumado antes de tiempo':'Fumado'):'Saltado'}</span><span>${hm(x.t)}</span></li>`).join(''):'<li class="muted">Aún nada hoy</li>';
+  tick();
+}
+function fill(){$('iInt').value=S.interval;$('iStep').value=S.step;$('iFrom').value=S.from;$('iTo').value=S.to;$('iSnd').checked=S.sound;$('iNt').checked=S.nt;ntUI();$('iWFrom').value=S.wfrom;$('iWTo').value=S.wto;$('wd').innerHTML=[5,6,0].map(d=>`<label style="flex:none"><input type="checkbox" data-d="${d}" ${S.wdays.includes(d)?'checked':''}> ${['Dom','','','','','Vie','Sáb'][d]}</label>`).join('')}
+$('bSmoke').onclick=()=>{beepUnlock();act('smoke')};
+$('bSkip').onclick=()=>{beepUnlock();act('skip')};
+$('bUndo').onclick=()=>{const x=S.log.pop();if(x){if(x.pi){S.interval=x.pi;S.open=!!x.po;S.anchor=x.pa;S.openedAt=x.pt}save();render();sched(true)}};
+$('bSet').onclick=()=>{fill();$('set').classList.toggle('hide');if(!$('set').classList.contains('hide'))$('set').scrollIntoView({behavior:'smooth'})};
+$('bTest').onclick=()=>{const s=S.sound;S.sound=true;beep();S.sound=s};
+$('bSave').onclick=()=>{const i=+$('iInt').value,st=+$('iStep').value;if(i>=5)S.interval=Math.round(i);if(st>=0)S.step=Math.round(st);S.from=$('iFrom').value||S.from;S.to=$('iTo').value||S.to;S.sound=$('iSnd').checked;S.nt=$('iNt').checked;if(S.nt&&!S.topic)S.topic=newTopic();S.wfrom=$('iWFrom').value||S.wfrom;S.wto=$('iWTo').value||S.wto;S.wdays=[...document.querySelectorAll('#wd input:checked')].map(x=>+x.dataset.d);save();$('set').classList.add('hide');render();sched(true)};
+function ntUI(){const on=$('iNt').checked;if(on&&!S.topic){S.topic=newTopic();save()}$('ntBox').classList.toggle('hide',!on);$('ntTopic').textContent=S.topic}
+$('iNt').onchange=ntUI;
+$('bCopy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(S.topic).then(()=>$('bCopy').textContent='Copiado',()=>{})};
+$('bNtTest').onclick=()=>{$('ntMsg').textContent='Enviando…';ntPost('Aviso de prueba: si lo ves, los avisos funcionan.',{}).then(r=>$('ntMsg').textContent=r.ok?'Enviado. Debería llegarte en unos segundos.':'Error '+r.status).catch(()=>$('ntMsg').textContent='No se pudo enviar. Revisa la conexión.')};
+function beepUnlock(){unlock()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();sched(false)}});
+render();sched(false);const timer=setInterval(tick,1000);setInterval(render,60000);
+(async()=>{try{if(!window.claude)return;db=await claude.use('db');const u=await claude.use('user');if(!db||!u)return;const id=await u.id();ref=db.doc('data/users/'+id+'/state');
+  const snap=await ref.get();if(snap.exists){const r=snap.data();if((r.updated||0)>(S.updated||0)){S=mig({...def,...JSON.parse(JSON.stringify(r))});save(false);render()}else if(S.log.length)save()}else if(S.log.length||S.updated)save();
+  $('sync').textContent='Datos guardados en tu cuenta y en este dispositivo.'}catch(e){}})();
+}
+</script>
+</body>
+</html>
